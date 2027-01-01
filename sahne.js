@@ -29,7 +29,7 @@ window.Sahne = (() => {
   class Film {
     constructor(m, set) {
       this.k = YOL[m].kare; this.n = this.k.length; this.url = i => i < HV ? `film/${m}/${set}/${String(i).padStart(3, '0')}.webp` : i < OV ? `film/${m}/${set}/p${String(i - HV).padStart(3, '0')}.webp` : `film/${m}/${set}/o${String(i - OV).padStart(2, '0')}.webp`;
-      this.src = []; this.bit = new Map(); this.g = YOL[m].giris; this.tur = YOL[m].tur; this.bos = this.g[0]; this.agir = YOL[m].agir[set]; this.inen = 0;
+      this.m = m; this.set = set; this.hafif = YOL[m].hafif?.[set] || 0; this.hf = new Set(); this.src = []; this.bit = new Map(); this.g = YOL[m].giris; this.tur = YOL[m].tur; this.bos = this.g[0]; this.agir = YOL[m].agir[set]; this.inen = 0;
       const B = this.g.at(-1), ilk = Math.max(1, this.k.findIndex(q => q[0] > 92)), var_ = new Set(), koy = i => { if (i < this.n && !var_.has(i)) { var_.add(i); L.push(i); } }, aci = this.tur.map((a, i) => [Math.abs(a), i]).sort((a, b) => a[0] - b[0]);
       const L = this.g.map((_, i) => HV + i); this.orta = aci[0][1]; this.k.forEach((q, i) => { if (q[0] < B) var_.add(i); }); // o anlar yalnız açılışta var
       for (const [a, i] of aci) if (a <= 7) L.push(OV + i); for (let i = 0; i < ilk; i++) koy(i);
@@ -37,11 +37,51 @@ window.Sahne = (() => {
       this.once = L.splice(0); for (const q of [6, 3, 1]) for (let i = ilk; i < this.n; i += q) koy(i); this.sonra = L.splice(0);
       this.sira = []; this.isci = 0; this.yuklenen = 0;
     }
-    // önce açılış ve seyrek kareler; geri kalanı ancak kaydırmaya başlanınca iner (tam)
-    yukle(tam) { this.t0 ||= performance.now(); if (this.once.length) this.sira.push(...this.once.splice(0)); if (tam && this.sonra.length) this.sira.push(...this.sonra.splice(0)); while (this.isci < 6 && this.sira.length) this.indir(); }
-    async indir() { this.isci++; while (this.sira.length) { const i = this.sira.shift(); try { const b = this.src[i] = await getir(this.url(i)); this.yuklenen++; if (i >= HV && i < OV) this.inen += b.size || 0; } catch { } if (i === this.simdi) ciz1(); } this.isci--; }
+    // her şeyden önce küçük paket (ilk.bin): duran bardak ve bütün kaydırmanın seyrek kareleri. Ağ ne kadar yavaş olursa olsun bardak ekranda kalır.
+    // Sonra açılışın tam net kareleri; ağ yetişmiyorsa onların yerine tek dosyada hafif hâlleri (dus.bin). Geri kalanı kaydırmaya başlanınca iner (tam)
+    yukle(tam) {
+      if (this.once.length) this.sira.push(...this.once.splice(0)); if (tam && this.sonra.length) this.sira.push(...this.sonra.splice(0));
+      if (!this.t0) {
+        this.t0 = this.t1 = performance.now(); this.top = this.agir; this.kilit = !dosyadan; let tg = 0, ig = 0;
+        if (this.kilit) this.paket('ilk', n => { tg ||= performance.now(); ig += n; }).catch(() => { }).then(() => { const s = performance.now() - tg; this.kilit = false; this.t1 = performance.now(); if (ig && s > 100 && this.top / (ig / s) > 8000) this.hafifle(); this.yukle(); });
+      }
+      while (!this.sus && this.isci < 12 && this.sira.length) this.indir();
+    }
+    get sus() { return this.kilit || (film && film !== this && (film.kilit || film.sira.length > 0)); } // ekranda olan içecek önce iner, öbürü sırasını bekler
+    async indir() {
+      this.isci++;
+      while (this.sira.length && !this.sus) {
+        const i = this.sira.shift();
+        try { const b = await getir(this.url(i)); this.src[i] = b; this.yuklenen++; if (this.hf.delete(i) && this.bit.get(i)) this.yenile(i); if (i >= HV && i < OV) { this.inen += b.size || 0; this.tart(); } } catch { }
+        if (i === this.simdi) ciz1();
+      }
+      this.isci--;
+    }
+    yenile(i) { coz(this.src[i]).then(b => { const e = this.bit.get(i); if (e) { this.bit.set(i, b); e.close?.(); ciz1(); } else b.close?.(); }).catch(() => { }); } // küçük karenin yerine neti geçer, arada boşluk kalmaz
+    async paket(ad, say, signal) { // tek dosyadaki kareler geldikçe ayrılır
+      const r = await fetch(`film/${this.m}/${this.set}/${ad}.bin` + SURUM, { signal }); if (!r.ok) throw ad; const o = r.body.getReader(); let b = new Uint8Array(0), L = null, k = 0;
+      for (; ;) {
+        const { done, value } = await o.read(); if (done) break; const t = new Uint8Array(b.length + value.length); t.set(b); t.set(value, b.length); b = t; say(value.length);
+        if (!L && b.length >= 4) { const v = new DataView(b.buffer, b.byteOffset), n = v.getUint32(0, true); if (b.length >= 4 + 8 * n) { L = []; for (let j = 0; j < n; j++) L.push([v.getUint32(4 + 8 * j, true), v.getUint32(8 + 8 * j, true)]); b = b.subarray(4 + 8 * n); } }
+        while (L && k < L.length && b.length >= L[k][1]) { const [no, boy] = L[k++]; if (!this.src[no]) { this.src[no] = new Blob([b.slice(0, boy)], { type: 'image/webp' }); this.hf.add(no); ciz1(); } b = b.subarray(boy); }
+      }
+      if (!L || k < L.length) throw ad;
+    }
+    tart() { const g = performance.now() - this.t1, kal = (this.top - this.inen) / (this.inen / g); if (g > 600 && g + kal > 5500 && this.hafif / (this.inen / g) < kal * .7) this.hafifle(); }
+    hafifle() {
+      if (this.yv || !this.hafif || this.gec) return; this.yv = this.kilit = true; const son = HV + this.g.length - 24, du = this.sira.filter(i => i >= HV && i < OV);
+      this.sira = [...du.filter(i => i >= son), ...this.sira.filter(i => i < HV || i >= OV)]; this.tp = performance.now(); this.pin = 0; this.dur = new AbortController();
+      this.paket('dus', n => { this.pin += n; }, this.dur.signal).catch(() => { this.hafif = 0; this.yv = false; if (!this.gec) this.sira.unshift(...du.filter(i => i < son && !this.src[i])); }).then(() => { this.kilit = false; this.yukle(); });
+    }
+    dusGec(kaydi) { // düşüş oynamayacak: ağ, gereken karelere kalır
+      if (this.gec) return; this.gec = true; this.dur?.abort(); const L = this.sira.filter(i => i < HV || i >= OV); this.sira = kaydi ? [...L.filter(i => i < HV), ...L.filter(i => i >= OV)] : L;
+    }
+    dusAc() { if (!this.gec) return; this.gec = this.yv = false; this.hafif = YOL[this.m].hafif?.[this.set] || 0; const e = this.g.map((_, j) => HV + j).filter(i => !this.src[i]); this.sira.unshift(...e); this.top = this.agir * e.length / this.g.length; this.inen = 0; this.t1 = performance.now(); }
     // düşüş, kalan kareler oynarken yetişecekse başlar
-    get dususHazir() { let c = 0; while (c < this.g.length && this.src[HV + c]) c++; if (c === this.g.length) return true; if (dosyadan || c < 30) return false; return (this.agir - this.inen) / (this.inen / (performance.now() - this.t0)) < 2000; }
+    get dususHazir() {
+      const N = this.g.length; let c = 0; while (c < N && this.src[HV + c]) c++; if (c === N) return true; if (dosyadan || c < 20) return false; const z = performance.now();
+      return this.yv ? (this.hafif - this.pin) / (this.pin / (z - this.tp)) < 1800 : (this.top - this.inen) / (this.inen / (z - this.t1)) < 2000;
+    }
     get turHazir() { return this.tur.every((a, i) => Math.abs(a) > 7 || this.src[OV + i]); }
     girisIste(n) { const N = this.g.length; for (let j = n; j <= n + 24; j++) this.iste(j < N ? HV + j : OV + this.orta + (j - N >> 1) % 6); for (const [q, b] of this.bit) if (q >= HV && q < HV + n - 2 && b) { b.close?.(); this.bit.delete(q); } }
     turAl(a) {
@@ -51,7 +91,7 @@ window.Sahne = (() => {
     yakinBit(i, sinir, son) { for (let e = 0; e < 60; e++) for (const q of [i - e, i + e]) { const b = q >= sinir && q < son && this.bit.get(q); if (b) return b; } }
     havaBirak() { for (const [q, b] of this.bit) if (q >= HV && b) { b.close?.(); this.bit.delete(q); } }
     yakin(i) { for (let d = 0; d < this.n; d++) { if (this.src[i - d]) return i - d; if (this.src[i + d]) return i + d; } return -1; }
-    iste(i) { if (i < 0 || this.bit.has(i) || !this.src[i]) return; this.bit.set(i, null); coz(this.src[i]).then(b => { if (this.bit.has(i)) { this.bit.set(i, b); if (i >= HV || Math.abs(i - this.simdi) < 3) ciz1(); } else b.close?.(); }).catch(() => this.bit.delete(i)); }
+    iste(i) { if (i < 0 || this.bit.has(i) || !this.src[i]) return; this.bit.set(i, null); const s = this.src[i]; coz(s).then(b => { if (this.bit.get(i)) b.close?.(); else if (this.bit.has(i)) { this.bit.set(i, b); if (i >= HV || Math.abs(i - this.simdi) < 3) ciz1(); } else b.close?.(); }).catch(() => this.bit.delete(i)); }
     // istenen kareye en yakın hazır kare; çevresini önceden çözer
     al(i) {
       const ad = i - (this.simdi ?? i); if (ad) this.yon = ad < 0 ? -1 : 1; const yon = this.yon || 1; this.simdi = i; this.hiz = (this.hiz || 0) * .6 + Math.abs(ad) * .4; const s = Math.max(1, Math.min(8, Math.round(this.hiz))); // hızlı kaydırınca arada kalan kareleri çözmekle oyalanmaz, gidilecek yeri hazırlar
@@ -101,7 +141,7 @@ window.Sahne = (() => {
     boslukU = 702 * Fr / 1920 + Math.max(36, vw * .045); kare.style.setProperty('--bosluk-u', boslukU + 'px');
     A0 = .1 * V; A1 = 1.7 * V; A2 = A1 + 1.05 * V; BEK = .55 * V; yEnd = A2 + BEK; sahne.style.height = yEnd + H + 'px';
     yazilar.textContent = ''; bloklar = { bas: blok('bas', M.bas), adim: M.adim.map(a => blok('adim', a)), urun: blok('urun', { ...M.urun, kod: M.kod }) };
-    film = filmAl(m, set); if (scrollY < sahne.offsetTop + yEnd + H * .5) { film.yukle(); durusAl(M.kod, false); } son = ''; oku(); y = hedefY; kos();
+    film = filmAl(m, set); film.dusAc(); if (scrollY < sahne.offsetTop + yEnd + H * .5) { film.yukle(); durusAl(M.kod, false); } son = ''; oku(); y = hedefY; kos();
   }
   function degistir(m) { dusT = dusN = tutma = turT = turK = turA = dusBasla = acilis = soz = hiz = 0; hazir = false; kur(m); ciz(0, 0); }
 
@@ -164,7 +204,10 @@ window.Sahne = (() => {
     if (!acilis) acilis = z; if (!hazir && z - acilis > 450 && !dusBasla) soz = Math.min(1, soz + dt * 1.6);
     if (!hazir) { // düşüş: kareler gelince başlar, sona doğru ağırlaşır, buzlar havada kalır
       const f = film, N = f.g.length;
-      if (!dusBasla && (f.dususHazir || y > 30)) { f.girisIste(0); let c = 0; for (let j = 0; j < 24; j++) if (f.bit.get(HV + j)) c++; if (az || y > 2 || c >= 18) { dusBasla = z; dusN = .3; } } // önce ilk kareler çözülür, sonra oynar
+      if (!dusBasla && !dosyadan && (y > 30 || z - acilis > 5000) && !f.dususHazir) { // ağ yetişmedi ya da kaydırma başladı: bardak düşmeden, yerinde belirir
+        const o = OV + f.orta; f.iste(o); if (f.bit.get(o)) { f.dusGec(y > 30); dusBasla = z; dusN = N - 1; tuval.animate?.([{ opacity: 0 }, { opacity: 1 }], 350); }
+      }
+      else if (!dusBasla && (f.dususHazir || y > 30)) { f.girisIste(0); let c = 0; for (let j = 0; j < 24; j++) if (f.bit.get(HV + j)) c++; if (az || y > 2 || c >= 18) { dusBasla = z; dusN = .3; } } // önce ilk kareler çözülür, sonra oynar
       else if (dusBasla) {
         const n0 = Math.floor(dusN); let ad = dt * 60; if (Math.round(ad) > 0 && Math.abs(ad - Math.round(ad)) < .2) ad = Math.round(ad); let g = dusN + ad * (y > 2 ? 3 : 1); // 60 Hz ekranda her tazelemeye tam bir kare
         if (y <= 2) for (let n = n0 + 1; n <= Math.min(N - 1, Math.floor(g)); n++) if (!f.bit.get(HV + n) && (tutma += dt) < .6) { g = n - .7; break; } // kare yetişmediyse atlamaz, bir an bekler
