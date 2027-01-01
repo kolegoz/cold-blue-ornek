@@ -1,4 +1,4 @@
-// Kaydırdıkça dolan bardak: her dünyada tek yıldız içecek. Film kareleri film/<mod>/<k|b>/NNN.webp, son duruş urun/<kod>-<k|b>.webp
+// Açılış filmi: her dünyada tek yıldız içecek. Videolar film/<mod>-<k|b>.(mov|webm), son duruş urun/<kod>-<k|b>.webp
 window.Sahne = (() => {
   const D = document, $ = s => D.querySelector(s);
   const sahne = $('#sahne'), kare = $('.kare'), yazilar = $('.yazilar'), tuval = $('.tuval'), x = tuval.getContext('2d');
@@ -13,18 +13,18 @@ window.Sahne = (() => {
       bas: { sol: ['Sen', 'izle,'], sag: ['biz', 'ısıtalım.'], dar: ['Sen izle,', 'biz ısıtalım.'] } },
   };
 
-  let mod = 'soguk', M, yol, V = 800, H = 800, vw = 400, svh = 800, dpr = 1, genis = false, set = 'k', Fr, Fc, usr, bloklar = [], gorunur = true, id = 0;
+  let mod = 'soguk', M, yol, V = 800, H = 800, vw = 400, svh = 800, dpr = 1, genis = false, set = 'k', Fr, usr, bloklar = [], gorunur = true, id = 0;
 
   // ---------- film: kaydırmaya bağlı değil, kendi kendine oynayan gerçek video. Kaydıran sıradan sayfa gibi geçer; bitince ürün yerinde kalır
   // saydam video: Safari ve iPhone'daki bütün tarayıcılar .mov (HEVC), öbürleri .webm (VP9)
-  const SURUM = '?13', uz = navigator.vendor === 'Apple Computer, Inc.' ? 'mov' : 'webm';
+  const SURUM = '?14', uz = navigator.vendor === 'Apple Computer, Inc.' ? 'mov' : 'webm';
   const videolar = {}; let yavas = !!navigator.connection?.saveData, v = null, hal = 'yok', basla = 0, T = 0; // hal: yok, bekle (video yolda), duran (bekleme uzadı, bardak yerinde), oyna, bitti
   function videoAl(m) {
     const a = m + '-' + set; if (videolar[a]) return videolar[a]; const e = D.createElement('video'); e.muted = e.defaultMuted = true; e.playsInline = true; e.preload = 'auto'; e.disablePictureInPicture = true; e.disableRemotePlayback = true;
     for (const k of ['muted', 'playsinline']) e.setAttribute(k, ''); e.setAttribute('aria-hidden', 'true'); e.tabIndex = -1; e.className = 'film'; e.ad = a; e.hafif = yavas; e.src = `film/${a}${yavas ? '-h' : ''}.${uz}` + SURUM;
     e.addEventListener('ended', () => { if (e === v) bitir(); }); e.addEventListener('error', () => { if (e === v && hal !== 'bitti') bitir(); }); return videolar[a] = e;
   }
-  // T: videonun kaçıncı karesi (60/sn). yol.bekle: bardağın boş durduğu kare, yol.sonA: yakın çekimin başladığı kare
+  // T: videonun kaçıncı karesi (60/sn). yol.bekle: bardağın boş durduğu kare, yol.yazi: açılış yazısının söndüğü aralık, yol.ad: ürün adı ve fiyatın belirdiği aralık
   function oynat() { if (!v || hal === 'bitti' || !gorunur || D.hidden) return; const e = v, s = e.play(); s?.catch(h => { if (e === v && h.name === 'NotAllowedError') { bitir(); dokun = true; } }); kos(); }
   let dokun = false; // düşük güç modunda iPhone videoyu kendi başlatmaz: ürün yerinde durur, ilk dokunuşta film oynar
   sahne.addEventListener('click', () => { if (dokun) { dokun = false; bastan(); } });
@@ -68,7 +68,7 @@ window.Sahne = (() => {
     mod = m; M = MOD[m]; yol = YOL[m]; vw = kare.clientWidth; H = kare.clientHeight; svh = Math.min(H, sonda.clientHeight || innerHeight); V = svh; genis = vw / H > .85;
     set = vw / H > .56 ? 'b' : 'k'; dpr = Math.min(devicePixelRatio || 1, genis ? 2 : 3); 
     D.documentElement.style.setProperty('--alt', H - svh + 'px'); kare.style.setProperty('--k', getComputedStyle($('#menu')).paddingLeft); kare.classList.toggle('genis', genis); kare.classList.toggle('dar', !genis); D.body.classList.toggle('genis-ekran', genis);
-    if (genis) { Fr = Fc = H * 1.1; usr = -H * .07; } else { Fr = Math.min((svh - 116) / .845, H); Fc = H * 1.01; usr = 0; }
+    if (genis) { Fr = H * 1.1; usr = -H * .07; } else { Fr = Math.min((svh - 116) / .845, H); usr = 0; }
     boslukU = 702 * Fr / 1920 + Math.max(36, vw * .045); kare.style.setProperty('--bosluk-u', boslukU + 'px');
     yazilar.textContent = ''; bloklar = { bas: blok('bas', M.bas), urun: blok('urun', { ...M.urun, kod: M.kod }) };
   }
@@ -77,7 +77,6 @@ window.Sahne = (() => {
 
 
   // ---------- çizim
-  function kadraj(m) { if (genis) return [Fr, usr]; return [mix(Fr, Fc, m), mix(usr, (H - Fc) / 2, m)]; }
   function resim(b, ki, kt, F, u, al = 1) {
     const o = F / 1920, k = kt[3] / ki[3], w = F * en(b) / boyu(b), ix = vw / 2 - w / 2, rx = vw / 2 + (ki[1] - 540) * o, ry = u + ki[2] * o, hx = vw / 2 + (kt[1] - 540) * o, hy = u + kt[2] * o;
     x.globalAlpha = al; x.drawImage(b, hx - (rx - ix) * k, hy - (ry - u) * k, w * k, F * k); x.globalAlpha = 1;
@@ -94,13 +93,15 @@ window.Sahne = (() => {
     const v = g > .004; b.style.visibility = v ? 'visible' : 'hidden'; if (!v) return; const e = b.e.style; e.setProperty('--kx', ((1 - g) * b.boy * 1.15).toFixed(1) + 'px'); e.setProperty('--ky', ((1 - g) * b.boy * .55).toFixed(1) + 'px'); b.style.opacity = g;
   }
   function kareAl(T) { const k = yol.kare; let a = 0, b = k.length - 1; while (b - a > 1) { const m = a + b >> 1; k[m][0] <= T ? a = m : b = m; } const u = kis((T - k[a][0]) / Math.max(1, k[b][0] - k[a][0])); return k[a].map((q, j) => q + (k[b][j] - q) * u); }
+  const pur = (a, b, v) => { const u = kis((v - a) / (b - a)); return u * u * u * (u * (6 * u - 15) + 10); }, yakin = t => yol.yakin ? pur(yol.yakin[0], yol.yakin[1], t) * (1 - pur(yol.yakin[2], yol.yakin[3], t)) : 0; // yakın çekimde bardağın altı ekranın altına yaslanır
   function ciz() {
     const d = tuval.d || 1; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, vw, H);
     if (hal !== 'bitti' || !urunCiz(1)) {
-      const t = hal === 'duran' ? yol.bekle : T; { const k = kareAl(t), [F, u] = kadraj(k[9]); v.style.height = Fr + 'px'; v.style.transform = `translate3d(-50%,${u.toFixed(2)}px,0) scale(${(F / Fr).toFixed(5)})`; if (hal === 'duran') { const q = duranAl(); if (q) resim(q, k, k, F, u); } zeminde(k, F, u, M.urun.isik, 0); }
+      const t = hal === 'duran' ? yol.bekle : T; { const k = kareAl(t), F = Fr, u = usr + Math.max(0, H - usr - Fr) * yakin(t); v.style.height = Fr + 'px'; v.style.transform = `translate3d(-50%,${u.toFixed(2)}px,0) scale(${(F / Fr).toFixed(5)})`; if (hal === 'duran') { const q = duranAl(); if (q) resim(q, k, k, F, u); } if (k[9]) for (const r of [k[4] - 540, k[4] - 540 - k[9]]) { const b = k.slice(); b[4] = 540 + r; b[8] *= 1 - ss(600, 1050, Math.abs(r)); if (b[8] > .004) zeminde(b, F, u, M.urun.isik, 0); } // yan yana iki bardak (k[9]: araları): gölgeleri de kamerayla kayar
+        else zeminde(k, F, u, M.urun.isik, 0); }
     }
-    yaz(bloklar.bas, (hal === 'bitti' ? 0 : ss(450, 1000, performance.now() - basla)) * (1 - ss(yol.sonA - 34, yol.sonA - 12, T)));
-    yaz(bloklar.urun, ss(yol.sonA + 206, yol.sonA + 262, T)); D.body.classList.toggle('urunde', T > yol.sonA + 160); if (T > yol.sonA) durusAl(M.kod); cizgi.style.transform = `scaleX(${hal === 'bitti' ? 1 : kis(T / yol.n)})`; cizgi.style.opacity = hal === 'bitti' ? 0 : 1;
+    yaz(bloklar.bas, (hal === 'bitti' ? 0 : ss(450, 1000, performance.now() - basla)) * (1 - ss(...yol.yazi, T)));
+    yaz(bloklar.urun, ss(...yol.ad, T)); D.body.classList.toggle('urunde', T > yol.ad[0]); if (T > yol.yazi[0] - 120) durusAl(M.kod); cizgi.style.transform = `scaleX(${hal === 'bitti' ? 1 : kis(T / yol.n)})`; cizgi.style.opacity = hal === 'bitti' ? 0 : 1;
   }
   const cizgi = D.createElement('div'); cizgi.className = 'ilerle'; kare.append(cizgi);
   const kos = () => { if (!id && gorunur && v) id = requestAnimationFrame(don); };
