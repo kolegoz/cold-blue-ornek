@@ -30,7 +30,7 @@
   }
   function sec(m, gecis = true) {
     if (m === mod) return; const uygula = () => {
-      const eski = window.Sahne.son, iceride = scrollY < eski - 10, fark = scrollY - eski; mod = m; kok.dataset.mod = m; $('meta[name=theme-color]').content = m === 'soguk' ? '#08125a' : '#fcfcfc';
+      const eski = window.Sahne.son, iceride = scrollY < innerHeight * .5, fark = scrollY - eski; mod = m; kok.dataset.mod = m; $('meta[name=theme-color]').content = m === 'soguk' ? '#08125a' : '#fcfcfc';
       for (const b of $$('.anahtar button')) b.setAttribute('aria-checked', b.dataset.sec === m); if (iceride) scrollTo({ top: 0, behavior: 'instant' }); window.Sahne.degistir(m); if (!iceride) scrollTo({ top: window.Sahne.son + fark, behavior: 'instant' }); window.Yaprak.ciz(); adamSifirla(); ustCiz();
     };
     if (!D.startViewTransition || az || !gecis) return uygula();
