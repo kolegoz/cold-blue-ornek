@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr" data-mod="soguk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cold Bluè</title>
+<meta name="description" content="Buzlu ya da sıcak: kahve, matcha, refresha ve özel içecekler. Fiyatlar ve menü burada.">
+<meta name="theme-color" content="#08125a">
+<meta property="og:title" content="Cold Bluè">
+<meta property="og:description" content="Sen kaydır, biz dolduralım.">
+<meta property="og:image" content="https://kolegoz.github.io/cold-blue-ornek/foto/paylas.jpg">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="foto/simge.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stil.css?11">
+</head>
+<body>
+<div class="zemin" aria-hidden="true"><canvas class="yaprak"></canvas></div>
+<a class="atla" href="#menu">Menüye geç</a>
+
+<header class="ust" id="ust">
+  <a class="logo" href="#sahne" aria-label="Cold Bluè, başa dön"></a>
+  <div class="anahtar" role="radiogroup" aria-label="Nasıl içersin?">
+    <span class="topuz" aria-hidden="true"></span>
+    <button type="button" role="radio" data-sec="soguk" aria-checked="true">Buzlu</button>
+    <button type="button" role="radio" data-sec="sicak" aria-checked="false">Sıcak</button>
+  </div>
+  <a class="menuye" href="#menu">Menü</a>
+</header>
+
+<main>
+  <section id="sahne" aria-label="İçecekler">
+    <h1 class="gizli">Cold Bluè</h1>
+    <div class="kare">
+      <div class="yazilar"></div>
+      <canvas class="tuval" aria-hidden="true"></canvas>
+    </div>
+  </section>
+
+  <section id="menu" aria-labelledby="menu-baslik">
+    <div class="menu-ust">
+      <h2 id="menu-baslik">Menü</h2>
+      <div class="secici">
+        <canvas class="adam" aria-hidden="true"></canvas>
+        <div class="secici-soz">
+          <p class="secilen" aria-live="polite">Kararsız mısın?</p>
+          <button type="button" class="dugme sec">Benim için seç</button>
+        </div>
+      </div>
+    </div>
+    <nav class="bolumler" aria-label="Menü bölümleri"></nav>
+    <div class="menu-govde"></div>
+  </section>
+
+  <section id="cam" aria-labelledby="cam-baslik">
+    <h2 class="gizli" id="cam-baslik">Buğulu cama bir dilek yaz</h2>
+    <div class="cam">
+      <img src="foto/teras.webp" alt="Cold Bluè terası: lacivert fayansta Send good wishes to the universe yazısı, duvarda ışıklı Cold Bluè harfleri, ahşap masalar" loading="lazy" decoding="async">
+      <canvas class="bugu" aria-hidden="true"></canvas>
+    </div>
+    <div class="cam-alt">
+      <p>Cama parmağınla yaz. Terastaki duvar ne diyorsa o: iyi dilekler evrene.</p>
+      <button type="button" class="dugme gonder" disabled>Evrene gönder</button>
+    </div>
+  </section>
+
+  <section id="mekan" aria-label="Mekân">
+    <div class="mekan">
+      <img class="m1" src="foto/pencere.webp" width="1012" height="1346" alt="Akşam güneşinde kahve penceresi, duvarda Coffee tabelası" loading="lazy" decoding="async">
+      <dl class="bilgi"></dl>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <img src="foto/kapanis.webp?12" width="1600" height="1447" alt="Elinde buzlu kahve tutan biri, üstünde Cold Blué Coffee yazısı" loading="lazy" decoding="async">
+</footer>
+
+<script src="menu.js?11"></script>
+<script src="film/yol.js?11"></script>
+<script src="cizgi.js?11"></script>
+<script src="yaprak.js?11"></script>
+<script src="sahne.js?11"></script>
+<script src="site.js?11"></script>
+<script src="cam.js?11"></script>
+</body>
+</html>
